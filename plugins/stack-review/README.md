@@ -2,7 +2,7 @@
 
 Reviews a stack of pull requests the way the stack is meant to be read: one layer at a time.
 
-`/stack-review` enumerates the `gh stack` that is checked out, runs a reviewer agent against each
+`/stack-review` enumerates the stack that is checked out, or the one a pull request belongs to, runs a reviewer agent against each
 layer's own `base...head` diff, shows you every agent's findings untouched, and then hands all of
 it to one adjudicator that rates the findings against the whole change.
 
@@ -20,16 +20,24 @@ still break trunk, which is the call no single-layer reviewer can make. It also 
 that only appear across layers, such as a contract changed at the bottom whose callers are updated
 in some upper layers but not all.
 
+`/stack-review:review-stack` runs that review, then a Codex review of the whole stack against its
+trunk, and publishes both as one artifact. See [The combined review](#the-combined-review).
+
 ## Requirements
 
-- `gh` with the `gh-stack` extension: `gh extension install github/gh-stack`
-- `jq`
-- A stack checked out. The plugin never changes branches; run `gh stack checkout <pr>` yourself.
+- `gh` and `jq`
+- A stack: either one checked out with the `gh-stack` extension
+  (`gh extension install github/gh-stack`), or a pull request number passed as `--from-pr`. The
+  plugin never changes branches.
+- For `/stack-review:review-stack`, the `codex` CLI, signed in: `npm install -g @openai/codex`
 
 ## Usage
 
 ```
 /stack-review
+/stack-review --from-pr 527
+/stack-review --from-pr 527 --to-pr 531
+/stack-review --branches feat/thing-1,feat/thing-2 --trunk main
 /stack-review --layers 3,527,feat/thing-6
 /stack-review --focus "row-level security and tenant isolation"
 /stack-review --include-merged
@@ -39,6 +47,10 @@ in some upper layers but not all.
 
 | Flag | Effect |
 |---|---|
+| `--from-pr <n\|url>` | Review the stack that pull request is part of, found over the GitHub REST API |
+| `--to-pr <n\|url>` | The top layer, when the chain of pull requests runs on past it |
+| `--source auto\|gh-stack\|rest` | How the stack is found. `auto` uses `gh stack view` when it works, REST otherwise |
+| `--branches <a,b,c>` `--trunk <branch>` | Name the layers outright, bottom first |
 | `--layers <spec>` | Review only these layers, by layer number, PR number, or branch name |
 | `--focus "<text>"` | Extra instruction passed to every layer reviewer |
 | `--include-merged` | Include layers whose PR has already merged (skipped by default) |
@@ -49,6 +61,77 @@ Layers with no PR yet, and layers whose branch was never pushed, are always skip
 diffed at their pushed tips, which is what each pull request shows, so `git fetch` first if the
 stack was pushed from another machine. Merged layers, when included, are diffed at the base and
 head their PR recorded when it merged.
+
+## Finding the stack
+
+`gh stack view` describes the stack that is checked out. Where it is missing or fails, and
+whenever `--from-pr` is given, the stack is found from the pull requests themselves: from the
+starting pull request, down through each one whose head is the base of the one above, and up
+through each one based on the head below. The trunk is the base of the bottom one. This uses REST
+calls only (`gh api`), so it works where GraphQL is blocked, as in Claude Code cloud sessions.
+
+Two things differ from `gh stack`:
+
+- The chain is every open pull request linked that way. If you keep a long change as several
+  stacks one on top of another, REST sees one stack; pass `--to-pr` to stop at the top of yours.
+- Two open pull requests based on the same branch stop it with an error that lists them. Name the
+  layers with `--branches` instead.
+
+In this mode the script runs `git fetch` for the trunk and the layer branches, which updates
+remote-tracking refs and nothing else.
+
+## The combined review
+
+```
+/stack-review:review-stack
+/stack-review:review-stack 527 --focus "tenant isolation"
+```
+
+It takes a pull request number or URL and the same flags as `/stack-review`, and runs:
+
+1. `scripts/preflight.sh`, which says which of the two reviews can run here;
+2. `/stack-review`;
+3. `codex review --base origin/<trunk>`, in a temporary detached worktree at the top of the stack
+   as pushed, so Codex reviews the same commits whatever is checked out;
+4. the `stack-codex-reconciler` agent, which matches each Codex finding to the adjudicated finding
+   that describes the same defect and verifies the ones that match nothing;
+5. one private artifact: the verdict, what must be fixed, the other confirmed findings, what was
+   dismissed and why, and both reviews' raw output. Each finding appears once, with a badge for
+   each reviewer that found it.
+
+If one review fails, the artifact carries the other's findings under a banner that says what
+failed. If both fail, nothing is published.
+
+### In a Claude Code cloud session
+
+Environment setup script:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+command -v jq >/dev/null || { apt-get update -qq && apt-get install -y -qq jq; }
+command -v gh >/dev/null || apt-get install -y -qq gh
+npm install -g @openai/codex
+```
+
+Give the OpenAI key to the environment as a network secret for `api.openai.com`. The `gh-stack`
+extension is not needed: it cannot work there.
+
+Project instruction:
+
+```
+When I give you a pull request number or URL, run /stack-review:review-stack <pr> and reply with the artifact link. Do not fix anything.
+```
+
+Not yet tried in a cloud session, so check these in the first thread:
+
+- that `/stack-review:review-stack` is listed. If the marketplace cannot be enabled at
+  claude.ai/customize/plugins, add
+  `claude plugin marketplace add turgid-tributary/claude-plugins && claude plugin install stack-review@turgid-plugins`
+  to the setup script;
+- `${CLAUDE_PLUGIN_ROOT}/scripts/preflight.sh --pr <n>` without `--skip-codex-call`, which shows
+  whether Codex starts with no `OPENAI_API_KEY` in the environment;
+- that an artifact publishes.
 
 ## What it writes
 
@@ -61,6 +144,8 @@ layer-NN.diff        one layer's isolated diff
 findings/layer-NN.json   one reviewer's structured findings
 findings/all.json    merged and validated
 adjudication.json    the rated findings
+codex/review.md      Codex's review, as it printed it        (review-stack only)
+combined.json        Codex's findings matched and rated      (review-stack only)
 ```
 
 Nothing outside that directory is touched. Both agents are barred from `checkout`, `switch`,
@@ -73,11 +158,14 @@ Delete old runs with `rm -rf .git/stack-review`.
 
 ## Components
 
+- `skills/review-stack/SKILL.md` — stack review, Codex review, one artifact
 - `commands/stack-review.md` — the orchestrator
 - `agents/stack-layer-reviewer.md` — one instance per layer, isolated
 - `agents/stack-finding-rater.md` — one instance per run, adjudicates
 - `scripts/stack-layers.sh` — enumerates the stack and materialises the diffs
+- `agents/stack-codex-reconciler.md` — one instance per combined review, matches Codex's findings
 - `scripts/merge-findings.sh` — validates and merges the layer reports
+- `scripts/preflight.sh` — reports which reviews can run on this machine
 
 Both scripts run standalone if you want the diffs without the review:
 

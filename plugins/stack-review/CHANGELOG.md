@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0 — 2026-12-18
+
+- Add the `/stack-review:review-stack` skill: the stack review, then a Codex review of the whole
+  stack against its trunk, then one artifact with both sets of findings combined and
+  de-duplicated. A review that fails is reported in the artifact and does not stop the other.
+- Add the `stack-codex-reconciler` agent, which matches Codex's findings to the adjudicated ones
+  and verifies the rest.
+- Find the stack without `gh stack`: `--from-pr <number>` and `--source rest` follow the pull
+  requests' base and head branches over the GitHub REST API, and `--branches` with `--trunk`
+  names the layers outright. Over REST the stack is the whole chain of open pull requests, which
+  can be longer than one gh stack; `--to-pr <number>` names the top layer. `gh stack view` is still used first when it works. This is what
+  lets the review run in Claude Code cloud sessions, where GraphQL is blocked.
+- Read a merged layer's commits over REST instead of `gh pr view`, for the same reason.
+- Record how the stack was found as `discovered_by` in the manifest.
+- Add `scripts/preflight.sh`, which reports which of the two reviews can run on this machine.
+
 ## 1.1.0 — 2026-09-30
 
 - Skip layers that have no pull request yet or whose branch was never pushed, as well as merged

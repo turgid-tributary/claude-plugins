@@ -1,14 +1,23 @@
 ---
-description: Review every layer of the checked-out gh stack, then rate the findings
-argument-hint: [--layers 1,510,branch] [--focus "what to look for"] [--include-merged] [--no-rate] [--dir <run>]
+description: Review every layer of a stack of pull requests, then rate the findings
+argument-hint: [--from-pr <number>] [--to-pr <number>] [--layers 1,510,branch] [--focus "what to look for"] [--include-merged] [--no-rate] [--dir <run>]
 ---
 
-Review the stacked pull requests that are currently checked out. Each layer gets its own reviewer
+Review a stack of pull requests: the one that is checked out, or the one a pull request belongs
+to. Each layer gets its own reviewer
 agent that sees only that layer, you show me every agent's findings untouched, and then one
 adjudicator rates all of it against the whole change.
 
 Arguments given: $ARGUMENTS
 
+- `--from-pr <number|url>` reviews the stack that pull request is part of, found by following the
+  pull requests' base and head branches over the GitHub REST API. Nothing is checked out. That
+  chain is every open pull request below and above it, which can be longer than one gh stack.
+- `--to-pr <number|url>` names the top layer, so the chain stops there.
+- `--source auto|gh-stack|rest` picks how the stack is found. `auto`, the default, uses
+  `gh stack view` when it works and the REST API otherwise.
+- `--branches <bottom,...,top>` with `--trunk <branch>` names the layers outright, for a stack
+  the other two cannot work out.
 - `--layers <spec>` limits the review to some layers, by layer number, PR number, or branch name.
 - `--focus "<text>"` is an extra instruction passed to every layer reviewer.
 - `--include-merged` reviews layers whose PR has already merged, which are skipped by default.
@@ -22,28 +31,31 @@ Never change the repository state. No `git checkout`, `switch`, `stash`, `rebase
 has a stack checked out and likely has uncommitted work; every diff here comes from commit SHAs,
 so nothing needs to be checked out to review it.
 
-This command reviews the stack that is already checked out. If the user names a stack that is not
-current, tell them to run `gh stack checkout <pr-number>` first rather than doing it for them.
+This command never checks anything out. To review a stack that is not the current one, pass
+`--from-pr <pr-number>`; do not run `gh stack checkout` for the user.
 
 ## Step 1: Enumerate the stack
 
-Run the enumeration script, forwarding `--layers` and `--include-merged` if given:
+Run the enumeration script, forwarding `--layers`, `--include-merged`, `--from-pr`, `--to-pr`,
+`--source`, `--branches` and `--trunk` if given:
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/scripts/stack-layers.sh [--layers <spec>] [--include-merged]
+${CLAUDE_PLUGIN_ROOT}/scripts/stack-layers.sh [--layers <spec>] [--include-merged] [--from-pr <n>]
 ```
 
 It prints a summary and, on its last line, the path to `manifest.json`. If it fails, report the
-error verbatim and stop; the usual causes are a stack that is not checked out, a missing
-`gh-stack` extension, a trunk branch that needs a `git fetch`, or a stack with no layer left to
-review.
+error verbatim and stop; the usual causes are a branch with no open pull request and no
+`--from-pr`, two pull requests based on the same branch (which needs `--branches`), a trunk branch
+that needs a `git fetch`, or a stack with no layer left to review.
 
 The script skips layers whose PR has merged (unless `--include-merged`), layers with no PR yet,
 and layers whose branch was never pushed, and lists each on its `Skipped:` line with the reason.
 Every other layer is diffed at its pushed tip, the commit its pull request shows, not at the SHAs
-`gh stack view` reports, which go stale after a rebase.
+`gh stack view` reports, which go stale after a rebase. When the stack is found over REST, the
+script fetches the trunk and layer branches from `origin` first, which updates remote-tracking
+refs only.
 
-Read the manifest. It gives you `stack_base`, `stack_head`, `trunk`, and for each layer: `index`,
+Read the manifest. It gives you `stack_base`, `stack_head`, `trunk`, `discovered_by`, and for each layer: `index`,
 `branch`, `pr`, `base`, `head`, `files`, `commits`, `shortstat`, `diff_file`, `stat_file`,
 `findings_file`, `needs_rebase` and `diff_is_large`.
 

@@ -100,7 +100,11 @@ The `Image` element checks its bytes, so a fake PNG must be a real one.
 two scripts and two agents, connected by files under `.git/stack-review/<timestamp>/` (with a
 `latest` symlink):
 
-1. `scripts/stack-layers.sh` reads `gh stack view --json`, resolves each layer's SHAs from branch
+1. `scripts/stack-layers.sh` finds the stack and writes it to `stack.json` in the shape
+   `gh stack view --json` uses: from that command when it works, else from the open pull requests'
+   base/head chain over REST (`--from-pr`, `--to-pr`, `--source rest`), else from `--branches`.
+   Cloud sessions block GraphQL, so no code path may need `gh stack` or `gh pr`; use `gh api`.
+   It then resolves each layer's SHAs from branch
    refs (pushed tip via `@{upstream}`/`origin/<branch>`, not the SHAs `gh stack view` reports,
    which go stale after rebase or are missing for merged layers), skips merged / no-PR / unpushed
    layers, writes `layer-NN.diff`, `stack.diff` and `manifest.json`, and prints the manifest path
@@ -113,7 +117,15 @@ two scripts and two agents, connected by files under `.git/stack-review/<timesta
 5. One `stack-finding-rater` agent adjudicates all findings against the whole-stack diff and
    writes `adjudication.json`.
 
+`/stack-review:review-stack` (`skills/review-stack/SKILL.md`) wraps that pipeline: preflight
+(`scripts/preflight.sh`), the command above, `codex review --base origin/<trunk>` run through the
+CLI in a detached worktree at `stack_head` inside the run directory (the Codex plugin's
+`/codex:review` cannot be invoked by a model), one `stack-codex-reconciler` agent that writes
+`combined.json`, then one artifact. Either review failing must not stop the other.
+
 Contracts that span files, so change them together:
+- `combined.json`'s shape is defined in `agents/stack-codex-reconciler.md` ("Output") and read by
+  the skill's artifact step, which also reads `adjudication.json` by field name.
 - Manifest field names produced by `stack-layers.sh` are referenced by name in the command's
   agent prompt templates and by `merge-findings.sh` (`findings_dir`, `layers[].findings_file`, ...).
 - The findings JSON shape is defined in `agents/stack-layer-reviewer.md` ("Output"), consumed by
@@ -122,7 +134,9 @@ Contracts that span files, so change them together:
 
 Invariants the prompts enforce and edits must preserve: nothing mutates the user's repo (no
 `checkout`/`switch`/`stash`/`rebase`/`merge`/`gh stack` subcommands, no writes outside the run
-directory), and agents read code via `git show <rev>:<path>`, never from the working tree.
+directory), and agents read code via `git show <rev>:<path>`, never from the working tree. The two exceptions
+are deliberate: REST discovery fetches remote-tracking refs, and review-stack's Codex worktree,
+which it removes in the same step.
 
 The scripts run standalone for testing against a checked-out stack, e.g.
 `plugins/stack-review/scripts/stack-layers.sh --layers 3,4`.
