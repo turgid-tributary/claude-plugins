@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Review layers that have no pull request yet instead of skipping them. Only merged and unpushed
+  layers are skipped now.
+
 ## 1.1.0 — 2026-09-30
 
 - Skip layers that have no pull request yet or whose branch was never pushed, as well as merged

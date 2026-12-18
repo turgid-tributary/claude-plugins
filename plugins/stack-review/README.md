@@ -45,7 +45,7 @@ in some upper layers but not all.
 | `--no-rate` | Stop after the per-layer findings |
 | `--dir <run>` | Re-run adjudication over an existing run directory |
 
-Layers with no PR yet, and layers whose branch was never pushed, are always skipped. The rest are
+Layers whose branch was never pushed are always skipped; layers with no PR yet are reviewed. The rest are
 diffed at their pushed tips, which is what each pull request shows, so `git fetch` first if the
 stack was pushed from another machine. Merged layers, when included, are diffed at the base and
 head their PR recorded when it merged.

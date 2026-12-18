@@ -38,8 +38,9 @@ error verbatim and stop; the usual causes are a stack that is not checked out, a
 `gh-stack` extension, a trunk branch that needs a `git fetch`, or a stack with no layer left to
 review.
 
-The script skips layers whose PR has merged (unless `--include-merged`), layers with no PR yet,
-and layers whose branch was never pushed, and lists each on its `Skipped:` line with the reason.
+The script skips layers whose PR has merged (unless `--include-merged`) and layers whose branch
+was never pushed, and lists each on its `Skipped:` line with the reason. Layers with no PR yet are
+reviewed like any other.
 Every other layer is diffed at its pushed tip, the commit its pull request shows, not at the SHAs
 `gh stack view` reports, which go stale after a rebase.
 
@@ -64,7 +65,7 @@ Use this prompt for each, filling in the values from the manifest:
 Review layer <index> of a <layer_count>-layer stack, in isolation.
 
 Branch: <branch>
-Pull request: <pr> (<pr_url>)
+Pull request: <pr> (<pr_url>), or "none yet" when the layer has no PR
 Base commit: <base>
 Head commit: <head>
 Diff: <diff_file>          (also <stat_file> for the file-level summary)

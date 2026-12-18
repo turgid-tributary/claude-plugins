@@ -3,7 +3,8 @@
 #
 # Writes a manifest plus per-layer diffs under .git/stack-review/<timestamp>/ and
 # prints the manifest path on the last line of stdout. Each layer is diffed at its
-# pushed tip; layers that have merged, have no PR, or were never pushed are skipped.
+# pushed tip; layers that have merged or were never pushed are skipped. Layers with no PR yet
+# are reviewed like any other.
 #
 # Usage: stack-layers.sh [--include-merged] [--layers <branch|pr,...>] [--out <dir>]
 
@@ -122,7 +123,6 @@ while [ "$i" -lt "$count" ]; do
 
   reason=""
   if [ "$merged" = "true" ] && [ "$include_merged" -eq 0 ]; then reason=merged
-  elif [ -z "$pr" ]; then reason=no-pr
   elif [ "$merged" = "true" ] && { [ -z "$base" ] || [ -z "$head" ]; }; then reason=merged-commits-missing
   elif [ "$merged" != "true" ] && [ -z "$pushed" ]; then reason=unpushed
   fi
