@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 — 2026-12-18
+
+- Tests: give two `orc` checks that run close to the 5 second limit a 60 second one, since one
+  timed out in CI. The plugin itself is unchanged.
+
 ## 1.0.2 — 2026-12-18
 
 - Tests: remove six slow whole-population `orc` checks that timed out. The plugin itself is

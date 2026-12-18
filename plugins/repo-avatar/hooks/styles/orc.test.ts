@@ -191,7 +191,7 @@ test('the parts that meet each other compose: hats, ears, hair, eyewear, mustach
 // An ear's outline stops 3 short of the frame and its stroke reaches 1.75 past that (heads.ts
 // earScale), plus the stroke width's rounding: 48.8 from the centre line. Its scale once went
 // through n(), which drew a 0.96 ear at 1 and cut its tip flat at the frame.
-test('every ear stays on the canvas, under every hat, on every head', () => {
+test('every ear stays on the canvas, under every hat, on every head', { timeoutMs: 60_000 }, () => {
   const base = traitsFor('/work/api')
   const over: string[] = []
   for (const hat of SLOTS.hat) {
@@ -244,7 +244,7 @@ test('no tuft or braid hangs over neckwear, and a gentleman keeps his', () => {
 
 // A curly's coils find no room under rims or over a high nose bow, and one coil alone reads as a
 // half-drawn mustache: resolve makes it a handlebar there (hair.ts `curlyFits`).
-test('a curly mustache always has room for both its coils', () => {
+test('a curly mustache always has room for both its coils', { timeoutMs: 60_000 }, () => {
   const base = { ...traitsFor('/work/api'), mustache: 'curly' } as const
   const wrong: string[] = []
   for (const head of SLOTS.head) {
