@@ -48,8 +48,9 @@ error verbatim and stop; the usual causes are a branch with no open pull request
 `--from-pr`, two pull requests based on the same branch (which needs `--branches`), a trunk branch
 that needs a `git fetch`, or a stack with no layer left to review.
 
-The script skips layers whose PR has merged (unless `--include-merged`), layers with no PR yet,
-and layers whose branch was never pushed, and lists each on its `Skipped:` line with the reason.
+The script skips layers whose PR has merged (unless `--include-merged`) and layers whose branch
+was never pushed, and lists each on its `Skipped:` line with the reason. A layer with no PR yet is
+reviewed like any other.
 Every other layer is diffed at its pushed tip, the commit its pull request shows, not at the SHAs
 `gh stack view` reports, which go stale after a rebase. When the stack is found over REST, the
 script fetches the trunk and layer branches from `origin` first, which updates remote-tracking
@@ -76,7 +77,7 @@ Use this prompt for each, filling in the values from the manifest:
 Review layer <index> of a <layer_count>-layer stack, in isolation.
 
 Branch: <branch>
-Pull request: <pr> (<pr_url>)
+Pull request: <pr> (<pr_url>), or "none yet" when the layer has no PR
 Base commit: <base>
 Head commit: <head>
 Diff: <diff_file>          (also <stat_file> for the file-level summary)

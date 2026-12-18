@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 — 2026-12-18
+
+- Review layers that have no pull request yet instead of skipping them. Only merged and unpushed
+  layers are skipped now. Finding the stack over REST still follows open pull requests, so a
+  layer with no PR is reached through `gh stack` or `--branches`.
+
 ## 1.2.1 — 2026-12-18
 
 - Name the combined review by the command you type, `/stack-review:review-stack`, in the plugin

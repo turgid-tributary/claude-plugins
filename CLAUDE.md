@@ -102,7 +102,7 @@ two scripts and two agents, connected by files under `.git/stack-review/<timesta
    Cloud sessions block GraphQL, so no code path may need `gh stack` or `gh pr`; use `gh api`.
    It then resolves each layer's SHAs from branch
    refs (pushed tip via `@{upstream}`/`origin/<branch>`, not the SHAs `gh stack view` reports,
-   which go stale after rebase or are missing for merged layers), skips merged / no-PR / unpushed
+   which go stale after rebase or are missing for merged layers), skips merged / unpushed
    layers, writes `layer-NN.diff`, `stack.diff` and `manifest.json`, and prints the manifest path
    as its **last line of stdout**.
 2. The command spawns one `stack-layer-reviewer` agent per layer, all in one message. Each agent

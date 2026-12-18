@@ -1,6 +1,6 @@
 {
   "name": "stack-review",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Reviews a stack of pull requests one layer at a time with an agent per layer, shows each layer's findings in isolation, then rates them all against the whole change. /stack-review:review-stack adds a Codex review and publishes both as one artifact.",
   "author": {
     "name": "Joe"
