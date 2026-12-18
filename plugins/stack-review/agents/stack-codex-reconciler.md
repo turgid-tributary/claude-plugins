@@ -4,7 +4,7 @@ description: |
   Reconciles a Codex review of a whole stacked change with the adjudicated findings of a stack review of the same change. Matches each Codex finding to the adjudicated finding that describes the same defect, and verifies and rates the ones that match nothing, so the two reviews can be shown as one list with no finding repeated. Use once per run, after the stack-finding-rater and the Codex review have both finished.
 
   <example>
-  Context: /review-stack has an adjudication.json from the stack review and a Codex review of trunk to the top of the stack.
+  Context: /stack-review:review-stack has an adjudication.json from the stack review and a Codex review of trunk to the top of the stack.
   assistant: "Running the stack-codex-reconciler to match Codex's findings against the adjudicated ones."
   <commentary>Codex reviewed the same diff the adjudicator rated, so most of its findings are already in the list. The reconciler finds which, and checks the rest.</commentary>
   </example>

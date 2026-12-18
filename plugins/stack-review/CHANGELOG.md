@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-12-18
+
+- Name the combined review by the command you type, `/stack-review:review-stack`, in the plugin
+  description. It said `/review-stack`, which is not a command.
+
 ## 1.2.0 — 2026-12-18
 
 - Add the `/stack-review:review-stack` skill: the stack review, then a Codex review of the whole
