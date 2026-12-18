@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-18
+
+- Tests: give the `AbovePrompt` band its `isCollapsed` prop, which newer Claude Code typings
+  require. The plugin itself is unchanged.
+
 ## 1.0.0 — 2026-11-04
 
 - First release: an avatar above the prompt, seeded by the project root. You can pick any of the 31
