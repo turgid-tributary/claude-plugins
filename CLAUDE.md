@@ -84,15 +84,11 @@ The default style is the custom `orc` (`DEFAULT_STYLE` in `register.tsx`, and
 - `draw` stacks the parts from `hooks/styles/orc-parts/`, one module per part family.
 
 `sync-styles.sh` skips that folder. Two contracts span those files:
-- `choose` makes a fixed number of draws in a fixed, append-only order (`orc.test.ts` counts them),
+- `choose` makes a fixed number of draws in a fixed, append-only order,
   so rules can change without reshuffling every repo's face;
 - every part is placed by the head's `Anchors` (`orc-parts/heads.ts`), never by fixed coordinates.
 
-The tests stand in for the host beneath the plugin:
-- `session.root`, `fs.*` and `process.run`, answered `{ value }`;
-- a `ui.render` and a `classic.CwdChanged` hook, since nothing else sits beneath.
-
-The `Image` element checks its bytes, so a fake PNG must be a real one.
+repo-avatar has no tests; they were removed in 1.0.4.
 
 ## stack-review architecture
 

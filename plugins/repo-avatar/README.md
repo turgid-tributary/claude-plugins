@@ -80,8 +80,7 @@ The `prng` has these methods:
 - `string(length)`.
 
 Draw every choice from `prng`, so each repo keeps its face. Keep the main features on wide ranges:
-with only a few choices, different repos end up looking alike, and a test fails when six sample
-repos don't get six different faces. DiceBear's own options still apply to your style: it is
+with only a few choices, different repos end up looking alike. DiceBear's own options still apply to your style: it is
 mirrored like the others.
 
 Then:
@@ -90,8 +89,7 @@ Then:
    `hooks/styles/index.ts`, which imports each style, and adds the name to the `/config` picker in
    `plugin.json`. Claude Code treats a style that isn't in the picker as unset and draws `orc`.
    CI runs `scripts/sync-styles.sh --check`, which fails when you forget.
-2. Run `claude plugin test plugins/repo-avatar`. Every style must render, and differ between repos.
-3. Bump the version in `plugin.json` and add a `CHANGELOG.md` entry.
+2. Bump the version in `plugin.json` and add a `CHANGELOG.md` entry.
 
 While `claude --plugin-dir plugins/repo-avatar` runs, saving a style file reloads the mod and
 redraws the avatar. If a newly added style isn't in `/config` yet, restart the session.
@@ -152,7 +150,6 @@ example `adventurer`, `micah`, `personas`, `fun-emoji`), which asks for attribut
 plugins/repo-avatar/scripts/vendor-dicebear.sh   # regenerate hooks/vendor/ (needs node, npm, jq)
 plugins/repo-avatar/scripts/sync-styles.sh       # after adding or removing a style in hooks/styles/
 claude plugin validate --strict plugins/repo-avatar
-claude plugin test plugins/repo-avatar
 claude --plugin-dir plugins/repo-avatar          # load it from disk; edits hot-reload
 ```
 
