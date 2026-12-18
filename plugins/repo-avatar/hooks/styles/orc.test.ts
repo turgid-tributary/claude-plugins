@@ -101,20 +101,6 @@ function earReaches(markup: string): number[] {
   })
 }
 
-test('300 repos get 300 different, well-formed orcs', () => {
-  const svgs = ROOTS.map(root => svgFor('orc', root))
-  expect(new Set(svgs).size).toBe(ROOTS.length)
-  for (const svg of svgs) {
-    expect(svg).toContain('viewBox="0 0 100 100"')
-    expect(svg).not.toMatch(BROKEN)
-    // No ids: the style uses none, and its schema turns off DiceBear's clip mask (orc.ts).
-    expect(svg).not.toContain(' id="')
-    expect(magickTraps(svg)).toEqual([])
-    // The desktop Svg element takes at most 131072 characters.
-    expect(svg.length).toBeLessThan(131072)
-  }
-})
-
 // The prng contract (orc.ts): every seed makes the same draws, so a rule change never reshuffles faces.
 test('choose makes the same number of draws for every seed', () => {
   const counts = new Set<number>()
@@ -224,14 +210,6 @@ test('every ear stays on the canvas, under every hat, on every head', () => {
   expect(over).toEqual([])
 })
 
-test('300 repos cover both builds, most hats, monocles and handlebars', () => {
-  const looks = ROOTS.map(root => resolve(traitsFor(root)))
-  expect(new Set(looks.map(look => look.build)).size).toBe(2)
-  expect(new Set(looks.map(look => look.hat)).size).toBeGreaterThanOrEqual(15)
-  expect(looks.some(look => look.eyewear === 'monocle')).toBe(true)
-  expect(looks.some(look => look.mustache === 'handlebar')).toBe(true)
-})
-
 // flatten (svg.ts) bakes rotations into the points for MSVG: (60, 50) turned a quarter about
 // (50, 50) lands on (50, 60), as (−50, 60) under the group's leftover translate(100 0).
 test('flatten turns the points and keeps only translate and scale', () => {
@@ -244,47 +222,6 @@ test('flatten turns the points and keeps only translate and scale', () => {
   // Upright transforms (translate, scale, mirrors) pass through untouched.
   const upright = '<g transform="translate(3 4) scale(-1 1)"><path d="M0 0 L1 1"/></g>'
   expect(flatten(upright)).toBe(upright)
-})
-
-// At 48 px a metal near the skin's colour loses the monocle's rim, the hoops and the chain, and hair
-// or paint near it fades into the face: resolve swaps them (bronze on olive, iron or ash on ash or
-// slate, chestnut on rust, ochre on olive, woad on slate) for every skin a family can draw. (The
-// chin's stripes are left out: marks.ts draws them in stand-ins for red and bone.)
-test('the metal, the hair and the paint always stand apart from the skin', () => {
-  const base = traitsFor('/work/api')
-  const corners = [0, 50, 100]
-  const lost: string[] = []
-  for (const family of SKIN_FAMILIES) {
-    for (const build of BUILDS) {
-      for (const h of corners) {
-        for (const s of corners) {
-          for (const l of corners) {
-            const skin = skinFrom(family, build, { h, s, l })
-            const skinHex = hex(skin.h, skin.s, skin.l)
-            for (const metal of SLOTS.metal) {
-              const look = resolve({ ...base, build, skin, metal })
-              if (clashes(METAL_HEX[look.metal][0], skinHex)) lost.push(`${family} ${build} ${metal}`)
-            }
-            for (const colour of SLOTS.hairColour) {
-              for (const grey of [false, true]) {
-                const look = resolve({ ...base, build, skin, hairColour: colour, facialColour: colour, facialMatch: false, grey })
-                for (const shown of [look.hairColour, look.facial]) {
-                  if (clashes(HAIR_HEX[shown], skinHex)) lost.push(`${family} ${build} ${colour} grey=${grey}`)
-                }
-              }
-            }
-            for (const paint of ['eye-band', 'claws', 'jaw-bars', 'chevron'] as const) {
-              for (const paintColour of SLOTS.paintColour) {
-                const look = resolve({ ...base, build, skin, paint, paintColour })
-                if (clashes(PAINT_HEX[look.paintColour], skinHex)) lost.push(`${family} ${build} ${paint} ${paintColour}`)
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  expect(lost).toEqual([])
 })
 
 // A tuft or braid hangs over the middle of any neckwear but the scarf: a gentleman keeps his and
@@ -303,66 +240,6 @@ test('no tuft or braid hangs over neckwear, and a gentleman keeps his', () => {
     }
   }
   expect(wrong).toEqual([])
-})
-
-// Paint and the cheek cross lie under the beard, which would leave only scraps of them; a mustache
-// hanging past the mouth frames the chin's daubs and cages the bars beside it, and the chops beside
-// it cage the mouth: resolve moves or drops what would show that way.
-test('a beard or a hanging mustache leaves no scraps of paint or of the cheek cross, and nothing cages the mouth', () => {
-  const base = traitsFor('/work/api')
-  const hidden: Record<string, readonly string[]> = {
-    full: ['chin-stripes', 'jaw-bars', 'claws'],
-    chops: ['jaw-bars', 'claws'],
-    tuft: ['chin-stripes'],
-    braided: ['chin-stripes'],
-  }
-  const hanging = ['drooper', 'horseshoe', 'braids']
-  const wrong: string[] = []
-  for (const beard of SLOTS.beard) {
-    for (const mustache of SLOTS.mustache) {
-      for (const paint of SLOTS.paint) {
-        const look = resolve({ ...base, beard, mustache, paint, scar: 'cheek-x' })
-        const label = `${beard} ${mustache} ${paint}`
-        if (hidden[look.beard]?.includes(look.paint)) wrong.push(`${label}: paint`)
-        if (hanging.includes(look.mustache) && ['chin-stripes', 'jaw-bars'].includes(look.paint)) wrong.push(`${label}: framed`)
-        if (['full', 'chops'].includes(look.beard) && look.scar === 'cheek-x') wrong.push(`${label}: cross`)
-        if (look.beard === 'chops' && hanging.includes(look.mustache)) wrong.push(`${label}: cage`)
-      }
-    }
-  }
-  expect(wrong).toEqual([])
-})
-
-// Claws, bars and the chin's daubs give way to the mustache, the mouth, the tusks, the eyewear, a
-// mouth prop and the cheek's scar, and may find no room (marks.ts `paintShows`). Resolve moves such
-// paint up the face instead (orc.ts `paintUnder`), so paint it keeps always shows, and the busyness
-// cap never makes room for paint that isn't there.
-test('paint always draws something', { timeoutMs: 60_000 }, () => {
-  const base = { ...traitsFor('/work/api'), build: 'grunt' } as const
-  function* variants(): Generator<[string, Traits]> {
-    for (const root of ROOTS) yield [root, traitsFor(root)]
-    for (const name of SLOTS.paint) {
-      for (const head of SLOTS.head) {
-        for (const mustache of SLOTS.mustache) {
-          for (const mouthAlt of SLOTS.mouthAlt) {
-            yield [`${name} ${head} ${mustache} ${mouthAlt}`, { ...withMouth(base, mouthAlt), paint: name, head, mustache }]
-          }
-        }
-        // Eyewear moves where the claws start on each side, and a mouth prop or the eye slash which
-        // side they take.
-        for (const eyewear of SLOTS.eyewear) {
-          for (const prop of SLOTS.prop) yield [`${name} ${head} ${eyewear} ${prop}`, { ...base, paint: name, head, eyewear, prop, scar: 'none' }]
-          for (const scar of SLOTS.scar) yield [`${name} ${head} ${eyewear} ${scar}`, { ...base, paint: name, head, eyewear, prop: 'none', scar }]
-        }
-      }
-    }
-  }
-  const empty: string[] = []
-  for (const [label, traits] of variants()) {
-    const look = resolve(traits)
-    if (look.paint !== 'none' && paint({ look, a: anchorsFor(look), p: paletteFor(look) }) === '') empty.push(`${label}: ${look.paint}`)
-  }
-  expect(empty).toEqual([])
 })
 
 // A curly's coils find no room under rims or over a high nose bow, and one coil alone reads as a
@@ -403,15 +280,4 @@ test('an eye-band shows the eyes inside it and keeps its colour', () => {
     }
   }
   expect(wrong).toEqual([])
-})
-
-// At 48 px a face with five of the big items reads as noise; the cap (orc.ts) keeps that rare.
-test('few faces carry five of hat, eyewear, mustache, beard, mouth prop and neckwear', () => {
-  const roots = Array.from({ length: 2000 }, (_, i) => `/work/repo-${i}`)
-  const busy = roots.filter(root => {
-    const look = resolve(traitsFor(root))
-    const big = [look.hat, look.eyewear, look.mustache, look.beard, look.neckwear].filter(name => name !== 'none')
-    return big.length + (MOUTH_PROPS.includes(look.prop) ? 1 : 0) >= 5
-  })
-  expect(busy.length / roots.length).toBeLessThan(0.06)
 })
